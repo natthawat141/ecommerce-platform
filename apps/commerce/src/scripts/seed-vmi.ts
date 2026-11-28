@@ -443,8 +443,18 @@ export default async function seedVmiCatalog({ container }: ExecArgs) {
 
   const { data: productsWithVariants } = await query.graph({
     entity: 'product',
-    fields: ['id', 'handle', 'images.id', 'variants.id', 'variants.images.id'],
+    fields: ['id', 'handle', 'images.id', 'variants.id'],
   });
+  const { data: variantsWithImages } = await query.graph({
+    entity: 'variant',
+    fields: ['id', 'images.id'],
+  });
+  const existingVarImgsByVarId = new Map<string, Set<string>>(
+    variantsWithImages.map(v => [
+      v.id,
+      new Set((v.images ?? []).map(img => img?.id).filter((id): id is string => Boolean(id))),
+    ]),
+  );
 
   let linkedVariants = 0;
   for (const prod of productsWithVariants) {
@@ -456,9 +466,7 @@ export default async function seedVmiCatalog({ container }: ExecArgs) {
 
     for (const variant of prod.variants ?? []) {
       if (!variant?.id) continue;
-      const existingVarImgIds = new Set(
-        (variant.images ?? []).map(img => img?.id).filter((id): id is string => Boolean(id)),
-      );
+      const existingVarImgIds = existingVarImgsByVarId.get(variant.id) ?? new Set<string>();
       const missingImageIds = productImageIds.filter(id => !existingVarImgIds.has(id));
       if (missingImageIds.length > 0) {
         await batchVariantImagesWorkflow(container).run({
