@@ -1,0 +1,13 @@
+{
+  "name": "vmi-platform",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.16.1",
+  "scripts": {
+    "dev": "pnpm --filter @vmi/web dev",
+    "build": "pnpm --filter @vmi/web build",
+    "lint": "pnpm --filter @vmi/web lint",
+    "typecheck": "pnpm --filter @vmi/web typecheck",
+    "test": "pnpm --filter @vmi/web test"
+  }
+}

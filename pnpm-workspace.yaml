@@ -1,0 +1,13 @@
+packages:
+  - "apps/*"
+  # Commerce (Medusa v2) and CMS (Payload) install & run independently
+  # so the local storefront workspace stays lightweight without heavy dependencies.
+  - "!apps/commerce"
+  - "!apps/cms"
+  - "packages/*"
+allowBuilds:
+  esbuild: true
+  "@tailwindcss/oxide": true
+  sharp: true
+minimumReleaseAgeExclude:
+  - lucide-react@1.82.0
