@@ -7,6 +7,7 @@ Full-stack bilingual (`EN | TH`) luxury wellness beverage e-commerce monorepo bu
 - `apps/web` — Next.js App Router storefront (`EN | TH`) with BFF API routes (`/api/auth/*`, `/api/checkout`, `/api/payments/*`)
 - `apps/commerce` — Medusa v2 headless commerce backend (`THB` currency, product catalog, orders, regions)
 - `apps/cms` — Payload CMS 3.x editorial backend (`product-stories`, `lounges`, `articles`, `media`, `site-settings`)
+- [`admin-prototype`](admin-prototype/) — Thai staff workspace prototype for commerce, editorial tasks, and customer care, with an example API contract.
 - `packages/design-tokens` — Shared brand tokens (`#00283C` navy, `#FFFFFF`, `#F2F2F2`, `0px` architectural framing)
 - `packages/contracts` — Shared TypeScript interfaces & Zod v4 validation schemas
 - `packages/commerce-client` — Dual-engine commerce adapter (`COMMERCE_ENGINE=vendure | medusa`)

@@ -1,0 +1,2782 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MARAURA Admin BFF — prototype contract",
+    "version": "0.4.0",
+    "description": "Proposed BFF. These routes are not implemented. The browser prototype uses an in-memory WorkspaceAdapter. Production must establish auth, permission mapping, origin/CSRF rules for writes, and validation before integration."
+  },
+  "servers": [
+    {
+      "url": "/api/admin/workspace/v1"
+    }
+  ],
+  "security": [
+    {
+      "AdminSession": []
+    }
+  ],
+  "paths": {
+    "/workspace": {
+      "get": {
+        "operationId": "loadWorkspace",
+        "summary": "Load authorized workspace queues and lists",
+        "description": "Apply independent domain permissions per collection and record. Omit restricted records and use empty arrays where there is no domain access. Do not return provider secrets or raw callbacks. Customer addresses and support notes must be loaded separately after a record-specific authorization check.",
+        "x-permissions": ["workspace:read"],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workspace"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid admin session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate identifier or invalid current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/product-drafts": {
+      "post": {
+        "operationId": "createProductDraft",
+        "summary": "Create a draft product with one variant",
+        "x-permissions": ["products:write"],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            },
+            "description": "Same intent and body must replay the original result. Reuse with a different intent or body returns 409."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid admin session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate identifier or invalid current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/product-drafts/{id}": {
+      "patch": {
+        "operationId": "updateProductDraft",
+        "summary": "Update the editable fields of a draft product",
+        "description": "Reject updates to published items. Update product and single variant using server-side ownership checks.",
+        "x-permissions": ["products:write"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid admin session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate identifier or invalid current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lots": {
+      "post": {
+        "operationId": "receiveLot",
+        "summary": "Receive one product lot",
+        "description": "Enforce unique SKU + lot code and validated expiry. Receiving a lot does not increase native sellable stock until the agreed reconciliation workflow is implemented.",
+        "x-permissions": ["inventory:receive"],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            },
+            "description": "Same intent and body must replay the original result. Reuse with a different intent or body returns 409."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LotInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lot"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid admin session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate identifier or invalid current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}/packing": {
+      "post": {
+        "operationId": "recordPacking",
+        "summary": "Record packed items using current server-side assignments",
+        "description": "Validate payment state from trusted server data, order state, authorized SKU lot allocations, expiry/quarantine and quantities. Model atomic or consistently recoverable inventory and order transitions before go-live. Returns awaiting_handoff.",
+        "x-permissions": ["orders:pack"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            },
+            "description": "Same intent and body must replay the original result. Reuse with a different intent or body returns 409."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid admin session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate identifier or invalid current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}/tracking": {
+      "patch": {
+        "operationId": "saveTracking",
+        "summary": "Save tracking after packing",
+        "description": "Keep status awaiting_handoff. Recording a tracking number does not establish carrier handoff.",
+        "x-permissions": ["orders:track"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackingInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid admin session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate identifier or invalid current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/content-drafts": {
+      "post": {
+        "operationId": "createContentDraft",
+        "summary": "Create a bilingual draft",
+        "description": "Ensure unauthenticated access cannot read drafts. Check referenced Media and SKU.",
+        "x-permissions": ["content:write"],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            },
+            "description": "Same intent and body must replay the original result. Reuse with a different intent or body returns 409."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Content"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid admin session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate identifier or invalid current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/content-drafts/{id}": {
+      "patch": {
+        "operationId": "updateContentDraft",
+        "summary": "Update the editable fields of a draft",
+        "description": "Reject published documents on this draft-only contract. Prevent changing the collection/type of an existing record.",
+        "x-permissions": ["content:write"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Content"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid admin session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate identifier or invalid current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media": {
+      "post": {
+        "operationId": "addMedia",
+        "summary": "Upload an image with descriptive alt text",
+        "x-permissions": ["media:write"],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            },
+            "description": "Same intent and body must replay the original result. Reuse with a different intent or body returns 409."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaUpload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Medium"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid admin session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate identifier or invalid current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/{id}": {
+      "patch": {
+        "operationId": "updateMediaAlt",
+        "summary": "Update image alt text",
+        "x-permissions": ["media:write"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AltInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Medium"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid admin session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate identifier or invalid current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}/handoff": {
+      "post": {
+        "operationId": "recordHandoff",
+        "summary": "Record carrier handoff",
+        "description": "Validate payment verified, packed fulfillment and tracking on the server. Require a date from order placement through today in Asia/Bangkok. Apply a single atomic fulfillment transition. Idempotency-Key is required in production to replay the same request safely; the local adapter rejects a second handoff.",
+        "x-permissions": ["shipping:handoff"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Handoff"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid admin session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate identifier or invalid current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            }
+          }
+        ]
+      }
+    },
+    "/promotion-drafts": {
+      "post": {
+        "operationId": "createPromotionDraft",
+        "summary": "Create promotion draft",
+        "description": "Validate unique normalized code and campaign dates. Draft code must be excluded from checkout until activation has its own eligibility and approval workflow.",
+        "x-permissions": ["promotions:write"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromotionDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Promotion"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid admin session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate identifier or invalid current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/promotion-drafts/{id}": {
+      "patch": {
+        "operationId": "updatePromotionDraft",
+        "summary": "Update promotion draft",
+        "description": "Require a draft state and validate code uniqueness, date order and percentage range.",
+        "x-permissions": ["promotions:write"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromotionDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Promotion"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid admin session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate identifier or invalid current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            }
+          }
+        ]
+      }
+    },
+    "/site-settings-draft": {
+      "patch": {
+        "operationId": "saveSiteSettingsDraft",
+        "summary": "Save localized website settings draft",
+        "description": "Use an isolated draft record or verified draft versions. Storefront readers must consume only published Payload settings.",
+        "x-permissions": ["cms:settings:write"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSettingsDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsDraft"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid admin session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate identifier or invalid current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/customers/{id}": {
+      "get": {
+        "operationId": "getCustomerDetails",
+        "summary": "Read an authorized customer record",
+        "x-permissions": ["customers:read"],
+        "description": "Use Medusa for account, address and group data. Filter orders, addresses and support notes by their own read permissions. This endpoint is a BFF proposal.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized customer profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid admin session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate identifier or invalid current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/customers/{id}/notes": {
+      "post": {
+        "operationId": "addCustomerFollowUpNote",
+        "summary": "Record a staff-only follow-up note",
+        "x-permissions": ["customers:notes:write"],
+        "description": "Proposed custom support storage. Validate tenant and customer scope; store author and timestamp. Do not expose notes in the store or CMS.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerNoteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Follow-up note added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerNote"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid admin session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate identifier or invalid current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "AdminSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "admin_session",
+        "description": "Proposed secure HTTP-only same-origin staff session cookie name. Use the actual app's session convention when implementing."
+      }
+    },
+    "schemas": {
+      "Workspace": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "orders",
+          "products",
+          "stock",
+          "lots",
+          "content",
+          "media",
+          "payments",
+          "customers",
+          "promotions",
+          "siteSettings",
+          "lounges"
+        ],
+        "properties": {
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Order"
+            }
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            }
+          },
+          "stock": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Stock"
+            }
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Lot"
+            }
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Content"
+            }
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Medium"
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Payment"
+            }
+          },
+          "customers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Customer"
+            }
+          },
+          "promotions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Promotion"
+            }
+          },
+          "siteSettings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SiteSettingsDraft"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lounges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Lounge"
+            }
+          }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "number",
+          "recipient",
+          "destination",
+          "date",
+          "amountThb",
+          "paymentStatus",
+          "status",
+          "tracking",
+          "items",
+          "customerId",
+          "placedOn",
+          "handoff"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "number": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "recipient": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "destination": {
+            "type": "string",
+            "maxLength": 280
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 50,
+            "description": "Thai display time used by this prototype adapter."
+          },
+          "amountThb": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "multipleOf": 0.01,
+            "description": "Thai baht. 3900 means ฿3,900."
+          },
+          "paymentStatus": {
+            "type": "string",
+            "enum": ["pending", "review", "verified"]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "awaiting_payment",
+              "ready_to_pack",
+              "awaiting_handoff",
+              "shipped"
+            ],
+            "description": "Prototype work-queue state. Native order, payment and fulfillment states must be read independently at integration."
+          },
+          "tracking": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItem"
+            }
+          },
+          "customerId": {
+            "type": ["string", "null"],
+            "maxLength": 120
+          },
+          "placedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "handoff": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Handoff"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "OrderItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sku", "name", "quantity", "lotCode"],
+        "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "lotCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "Product": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "sku",
+          "handle",
+          "priceThb",
+          "status",
+          "image"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "sku": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "handle": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "priceThb": {
+            "type": "number",
+            "minimum": 3000.01,
+            "maximum": 1000000,
+            "multipleOf": 0.01,
+            "description": "Thai baht. 3900 means ฿3,900."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "published"]
+          },
+          "image": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        }
+      },
+      "ProductDraft": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "sku", "handle", "priceThb"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "sku": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "handle": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "priceThb": {
+            "type": "number",
+            "minimum": 3000.01,
+            "maximum": 1000000,
+            "multipleOf": 0.01,
+            "description": "Thai baht. 3900 means ฿3,900."
+          }
+        }
+      },
+      "Stock": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sku", "product", "location", "onHand", "reserved"],
+        "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "product": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "onHand": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "reserved": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        }
+      },
+      "Lot": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "sku",
+          "code",
+          "receivedQuantity",
+          "expiresOn",
+          "location",
+          "status",
+          "remaining"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "sku": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "receivedQuantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "description": "Prototype uses display name. BFF must resolve location unambiguously per authorized store and use stable Medusa stock location ID internally."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["sellable", "on_hold"]
+          },
+          "remaining": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        }
+      },
+      "LotInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sku",
+          "code",
+          "receivedQuantity",
+          "expiresOn",
+          "location",
+          "status"
+        ],
+        "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "receivedQuantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "description": "Prototype uses display name. BFF must resolve location unambiguously per authorized store and use stable Medusa stock location ID internally."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["sellable", "on_hold"]
+          }
+        }
+      },
+      "Content": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "slug",
+          "titleTh",
+          "titleEn",
+          "bodyTh",
+          "bodyEn",
+          "imageId",
+          "seoTitle",
+          "seoDescription",
+          "commerceSku",
+          "status",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": ["page", "article", "product_story"]
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "titleTh": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "titleEn": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "bodyTh": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 1
+          },
+          "bodyEn": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 1
+          },
+          "imageId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seoTitle": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "seoDescription": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "commerceSku": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "published"]
+          },
+          "updatedAt": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Thai display date used by the prototype adapter."
+          }
+        },
+        "if": {
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "const": "product_story"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "commerceSku": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "commerceSku": {
+              "type": "null"
+            }
+          }
+        }
+      },
+      "ContentDraft": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "slug",
+          "titleTh",
+          "titleEn",
+          "bodyTh",
+          "bodyEn",
+          "imageId",
+          "seoTitle",
+          "seoDescription",
+          "commerceSku"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["page", "article", "product_story"]
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "titleTh": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "titleEn": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "bodyTh": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 1
+          },
+          "bodyEn": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 1
+          },
+          "imageId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seoTitle": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "seoDescription": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "commerceSku": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "if": {
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "const": "product_story"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "commerceSku": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "commerceSku": {
+              "type": "null"
+            }
+          }
+        }
+      },
+      "Medium": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "filename", "url", "alt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "filename": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 1
+          }
+        }
+      },
+      "AltInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["alt"],
+        "properties": {
+          "alt": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 1
+          }
+        }
+      },
+      "MediaUpload": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "alt"],
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "JPEG, PNG or WebP, max 5 MB."
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 1
+          }
+        }
+      },
+      "Payment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "orderNumber",
+          "reference",
+          "expectedThb",
+          "receivedThb",
+          "status",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "orderNumber": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "expectedThb": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "multipleOf": 0.01,
+            "description": "Thai baht. 3900 means ฿3,900."
+          },
+          "receivedThb": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000000,
+                "multipleOf": 0.01,
+                "description": "Thai baht. 3900 means ฿3,900."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "review", "verified"]
+          },
+          "updatedAt": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      },
+      "TrackingInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tracking"],
+        "properties": {
+          "tracking": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "message"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          },
+          "fieldErrors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Handoff": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["carrier", "handedOffOn"],
+        "properties": {
+          "carrier": {
+            "type": "string",
+            "enum": ["thailand_post", "flash", "store_courier"]
+          },
+          "handedOffOn": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "Customer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "email",
+          "city",
+          "createdOn",
+          "accountType",
+          "groups",
+          "addresses",
+          "notes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "createdOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "accountType": {
+            "type": "string",
+            "enum": ["registered", "guest"]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerGroup"
+            }
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerAddress"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerNote"
+            }
+          }
+        },
+        "description": "Prototype projection. Production workspace lists should omit address and note details (return empty arrays). Read authorized details lazily for the selected customer."
+      },
+      "PromotionDraft": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "code",
+          "kind",
+          "value",
+          "minimumThb",
+          "startsOn",
+          "endsOn"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^[A-Z0-9_-]{2,40}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["percentage", "fixed"]
+          },
+          "value": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 1000000,
+            "multipleOf": 0.01
+          },
+          "minimumThb": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "multipleOf": 0.01
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "if": {
+          "properties": {
+            "kind": {
+              "const": "percentage"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "value": {
+              "maximum": 100
+            }
+          }
+        },
+        "description": "endsOn must be on or after startsOn."
+      },
+      "Promotion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "code",
+          "kind",
+          "value",
+          "minimumThb",
+          "startsOn",
+          "endsOn",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^[A-Z0-9_-]{2,40}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["percentage", "fixed"]
+          },
+          "value": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 1000000,
+            "multipleOf": 0.01
+          },
+          "minimumThb": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "multipleOf": 0.01
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "active", "ended"]
+          }
+        },
+        "if": {
+          "properties": {
+            "kind": {
+              "const": "percentage"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "value": {
+              "maximum": 100
+            }
+          }
+        },
+        "description": "endsOn must be on or after startsOn."
+      },
+      "SiteSettingsDraft": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "siteNameTh",
+          "siteNameEn",
+          "conciergeEmail",
+          "conciergeLineId",
+          "defaultMetaDescriptionTh",
+          "defaultMetaDescriptionEn"
+        ],
+        "properties": {
+          "siteNameTh": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "siteNameEn": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "conciergeEmail": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email"
+          },
+          "conciergeLineId": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "defaultMetaDescriptionTh": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "defaultMetaDescriptionEn": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "CustomerGroup": {
+        "type": "string",
+        "enum": ["returning", "corporate", "concierge"],
+        "description": "Example group keys. Map to actual Medusa group IDs when integrating."
+      },
+      "CustomerAddress": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "district", "province", "postalCode"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "district": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "province": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "postalCode": {
+            "type": "string",
+            "maxLength": 10
+          }
+        }
+      },
+      "CustomerNote": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "body", "createdOn"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          },
+          "createdOn": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "CustomerNoteInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["body"],
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          }
+        }
+      },
+      "Lounge": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "nameTh",
+          "nameEn",
+          "city",
+          "addressTh",
+          "addressEn",
+          "hoursTh",
+          "hoursEn"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "nameTh": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "nameEn": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "addressTh": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "addressEn": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "hoursTh": {
+            "type": "string",
+            "maxLength": 250
+          },
+          "hoursEn": {
+            "type": "string",
+            "maxLength": 250
+          }
+        }
+      }
+    }
+  }
+}
